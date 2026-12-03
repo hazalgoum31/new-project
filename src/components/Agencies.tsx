@@ -5,6 +5,8 @@ import type { Booking } from '../store'
 
 const tone = { ok: 'bg-pine-light text-pine-dark', soon: 'bg-brass/15 text-brass', bad: 'bg-flag/10 text-flag' }
 
+const SLOTS = ['08:30', '09:00', '10:00', '11:00', '13:30', '14:30', '15:30']
+
 export default function Agencies({ bookings, onBooked, presetVin }: { bookings: Booking[]; onBooked: (b: Booking) => void; presetVin: string }) {
   const [wilaya, setWilaya] = useState('')
   const [sort, setSort] = useState<'rating' | 'name'>('rating')
@@ -89,6 +91,7 @@ export default function Agencies({ bookings, onBooked, presetVin }: { bookings: 
         <BookingDialog
           agency={selected}
           presetVin={presetVin}
+          bookings={bookings}
           onClose={() => setSelected(null)}
           onDone={(b) => {
             onBooked(b)
@@ -101,27 +104,46 @@ export default function Agencies({ bookings, onBooked, presetVin }: { bookings: 
   )
 }
 
-function BookingDialog({ agency, presetVin, onClose, onDone }: { agency: Agency; presetVin: string; onClose: () => void; onDone: (b: Booking) => void }) {
+function BookingDialog({ agency, presetVin, bookings, onClose, onDone }: { agency: Agency; presetVin: string; bookings: Booking[]; onClose: () => void; onDone: (b: Booking) => void }) {
   const [vin, setVin] = useState(presetVin)
   const [date, setDate] = useState('')
-  const [time, setTime] = useState('09:00')
+  const [time, setTime] = useState('')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const today = new Date().toISOString().slice(0, 10)
+
+  // المواعيد المحجوزة في هذه الوكالة ليوم الحجز المختار
+  const takenTimes = useMemo(
+    () => new Set(bookings.filter((b) => b.agencyId === agency.id && b.date === date).map((b) => b.time)),
+    [bookings, agency.id, date],
+  )
+  const freeTimes = SLOTS.filter((t) => !takenTimes.has(t))
+  // أول موعد متاح يُختار تلقائيًا إذا كان الموعد الحالي محجوزًا
+  const effTime = freeTimes.includes(time) ? time : (freeTimes[0] ?? '')
 
   function submit(e: FormEvent) {
     e.preventDefault()
     const er: Record<string, string> = {}
     const v = decodeVin(vin)
     if (!v.ok) er.vin = v.error
+    const cleanVin = normalizeVin(vin)
     if (!date || date < today) er.date = 'اختر تاريخًا من اليوم فصاعدًا.'
-    if (new Date(date).getDay() === 5) er.date = 'الوكالة مغلقة يوم الجمعة. اختر يومًا آخر.'
+    if (date && new Date(date).getDay() === 5) er.date = 'الوكالة مغلقة يوم الجمعة. اختر يومًا آخر.'
+    if (v.ok && date && bookings.some((b) => b.vin === cleanVin && b.date === date)) {
+      er.vin = 'لديك موعد آخر بهذا الرقم في هذا اليوم.'
+    }
+    if (date && !effTime) er.time = 'لا توجد مواعيد متاحة في هذا اليوم. اختر يومًا آخر.'
     if (name.trim().length < 3) er.name = 'أدخل اسمك الكامل.'
     if (!/^0[567]\d{8}$/.test(phone.replace(/\s/g, ''))) er.phone = 'أدخل رقم هاتف جزائري صحيحًا، مثل 0550123456.'
     setErrors(er)
     if (Object.keys(er).length) return
-    onDone({ id: crypto.randomUUID(), agencyId: agency.id, vin: normalizeVin(vin), date, time, name: name.trim(), phone, createdAt: new Date().toISOString() })
+    // تحقق نهائي من التضارب قبل الحفظ
+    if (bookings.some((b) => b.agencyId === agency.id && b.date === date && b.time === effTime)) {
+      setErrors({ time: 'هذا الموعد حُجز للتو. اختر موعدًا آخر.' })
+      return
+    }
+    onDone({ id: crypto.randomUUID(), agencyId: agency.id, vin: cleanVin, date, time: effTime, name: name.trim(), phone, createdAt: new Date().toISOString() })
   }
 
   const field = 'mt-1 min-h-[44px] w-full rounded-xl border border-ink/20 bg-paper px-3'
@@ -135,9 +157,15 @@ function BookingDialog({ agency, presetVin, onClose, onDone }: { agency: Agency;
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-sm">التاريخ<input type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className={field} />{err('date')}</label>
           <label className="block text-sm">الساعة
-            <select value={time} onChange={(e) => setTime(e.target.value)} className={field}>
-              {['08:30', '09:00', '10:00', '11:00', '13:30', '14:30', '15:30'].map((t) => <option key={t}>{t}</option>)}
+            <select value={effTime} onChange={(e) => setTime(e.target.value)} disabled={!date} className={field}>
+              {!date && <option value="">اختر التاريخ أولًا</option>}
+              {date && SLOTS.map((t) => (
+                <option key={t} value={t} disabled={takenTimes.has(t)}>
+                  {t}{takenTimes.has(t) ? ' (محجوز)' : ''}
+                </option>
+              ))}
             </select>
+            {err('time')}
           </label>
         </div>
         <label className="block text-sm">الاسم الكامل<input value={name} onChange={(e) => setName(e.target.value)} className={field} />{err('name')}</label>
