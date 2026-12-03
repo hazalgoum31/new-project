@@ -59,6 +59,14 @@ export default function Agencies({ bookings, onBooked, presetVin }: { bookings: 
                   <span className="vin-mono text-xs text-ink/60">{a.approvalNo}</span>
                 </div>
                 <p className="mt-1 text-xs text-ink/60">ينتهي الاعتماد: {a.approvalExpiry}</p>
+                <a
+                  href={`tel:${a.phone.replace(/\s/g, '')}`}
+                  className="mt-3 flex min-h-[44px] items-center justify-center gap-2 rounded-xl ring-1 ring-pine/30 text-sm font-semibold text-pine-dark transition hover:bg-pine-light active:scale-[.98]"
+                  aria-label={`اتصل بـ ${a.name} على ${a.phone}`}
+                >
+                  <span aria-hidden="true">☎</span>
+                  <span dir="ltr">{a.phone}</span>
+                </a>
                 <button
                   disabled={expired}
                   onClick={() => setSelected(a)}
@@ -78,7 +86,14 @@ export default function Agencies({ bookings, onBooked, presetVin }: { bookings: 
           <ul className="mt-3 space-y-2">
             {bookings.map((b) => (
               <li key={b.id} className="flex flex-wrap justify-between gap-2 rounded-xl bg-white p-4 text-sm ring-1 ring-ink/10">
-                <span>{AGENCIES.find((a) => a.id === b.agencyId)?.name}</span>
+                <span>
+                  {AGENCIES.find((a) => a.id === b.agencyId)?.name}
+                  {AGENCIES.find((a) => a.id === b.agencyId)?.phone && (
+                    <a href={`tel:${AGENCIES.find((a) => a.id === b.agencyId)!.phone.replace(/\s/g, '')}`} className="ms-2 text-pine-dark underline underline-offset-2" dir="ltr">
+                      {AGENCIES.find((a) => a.id === b.agencyId)!.phone}
+                    </a>
+                  )}
+                </span>
                 <span>{b.date} — {b.time}</span>
                 <span className="vin-mono text-ink/60">{b.vin}</span>
               </li>
