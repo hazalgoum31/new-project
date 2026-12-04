@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { AGENCIES, approvalStatus } from '../data'
 import { decodeVin, normalizeVin } from '../vin'
-import type { Inspection } from '../store'
+import type { Booking, Inspection } from '../store'
 
-export default function Dashboard({ inspections, onAdd }: { inspections: Inspection[]; onAdd: (i: Inspection) => void }) {
+export default function Dashboard({ inspections, bookings, onAdd }: { inspections: Inspection[]; bookings: Booking[]; onAdd: (i: Inspection) => void }) {
   const [agencyId, setAgencyId] = useState(AGENCIES[0].id)
   const agency = AGENCIES.find((a) => a.id === agencyId)!
   const st = approvalStatus(agency.approvalExpiry)
@@ -19,6 +19,9 @@ export default function Dashboard({ inspections, onAdd }: { inspections: Inspect
   const [ok, setOk] = useState('')
 
   const mine = inspections.filter((i) => i.agencyId === agencyId).sort((a, b) => b.date.localeCompare(a.date))
+  const agencyBookings = bookings
+    .filter((b) => b.agencyId === agencyId)
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -87,6 +90,24 @@ export default function Dashboard({ inspections, onAdd }: { inspections: Inspect
             </ul>
           )}
         </div>
+      </div>
+
+      <div className="mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-ink/10">
+        <h2 className="font-display text-xl">مواعيد الحجز ({agencyBookings.length})</h2>
+        {agencyBookings.length === 0 ? (
+          <p className="mt-3 text-ink/70">لا توجد مواعيد محجوزة لهذه الوكالة بعد.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-ink/10">
+            {agencyBookings.map((b) => (
+              <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                <span className="font-semibold">{b.date} — {b.time}</span>
+                <span>{b.name}</span>
+                <span dir="ltr" className="text-ink/70">{b.phone}</span>
+                <span className="vin-mono text-ink/60">{b.vin}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   )

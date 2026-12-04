@@ -54,7 +54,7 @@ export default function App() {
             onCancel={(id) => setBookings((p) => p.filter((b) => b.id !== id))}
           />
         )}
-        {tab === 'dashboard' && <Dashboard inspections={inspections} onAdd={(i) => setInspections((p) => [i, ...p])} />}
+        {tab === 'dashboard' && <Dashboard inspections={inspections} bookings={bookings} onAdd={(i) => setInspections((p) => [i, ...p])} />}
       </main>
 
       <footer className="mx-auto max-w-5xl px-4 pb-10 pt-4 text-xs text-ink/60">
