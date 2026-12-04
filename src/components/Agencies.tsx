@@ -138,7 +138,10 @@ function BookingDialog({ agency, presetVin, bookings, onClose, onDone }: { agenc
   const [phone, setPhone] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const now = new Date()
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const toISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const today = toISO(now)
+  // أقصى تاريخ للحجز: 90 يومًا من اليوم
+  const maxDate = toISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 90))
 
   // المواعيد المحجوزة في هذه الوكالة ليوم الحجز المختار
   const takenTimes = useMemo(
@@ -156,6 +159,7 @@ function BookingDialog({ agency, presetVin, bookings, onClose, onDone }: { agenc
     if (!v.ok) er.vin = v.error
     const cleanVin = normalizeVin(vin)
     if (!date || date < today) er.date = 'اختر تاريخًا من اليوم فصاعدًا.'
+    else if (date > maxDate) er.date = 'يمكن الحجز قبل 90 يومًا كحد أقصى.'
     if (date && new Date(`${date}T00:00:00`).getDay() === 5) er.date = 'الوكالة مغلقة يوم الجمعة. اختر يومًا آخر.'
     if (v.ok && date && bookings.some((b) => b.vin === cleanVin && b.date === date)) {
       er.vin = 'لديك موعد آخر بهذا الرقم في هذا اليوم.'
@@ -182,7 +186,7 @@ function BookingDialog({ agency, presetVin, bookings, onClose, onDone }: { agenc
         <h2 className="font-display text-xl">حجز في {agency.name}</h2>
         <label className="block text-sm">رقم VIN<input value={vin} onChange={(e) => setVin(e.target.value.toUpperCase())} className={`${field} vin-mono text-left`} />{err('vin')}</label>
         <div className="grid grid-cols-2 gap-3">
-          <label className="block text-sm">التاريخ<input type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className={field} />{err('date')}</label>
+          <label className="block text-sm">التاريخ<input type="date" min={today} max={maxDate} value={date} onChange={(e) => setDate(e.target.value)} className={field} />{err('date')}</label>
           <label className="block text-sm">الساعة
             <select value={effTime} onChange={(e) => setTime(e.target.value)} disabled={!date} className={field}>
               {!date && <option value="">اختر التاريخ أولًا</option>}
