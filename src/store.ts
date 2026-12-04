@@ -40,6 +40,19 @@ export function useStored<T>(key: string, fallback: T) {
       /* storage full or blocked */
     }
   }, [key, value])
+  // مزامنة بين علامات التبويب: حتى لا يُحجز الموعد نفسه مرتين
+  useEffect(() => {
+    function onStorage(e: StorageEvent) {
+      if (e.key !== key || e.newValue === null) return
+      try {
+        setValue(JSON.parse(e.newValue) as T)
+      } catch {
+        /* ignore malformed value */
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [key])
   return [value, setValue] as const
 }
 

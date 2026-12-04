@@ -46,7 +46,14 @@ export default function App() {
 
       <main>
         {tab === 'vin' && <VinChecker inspections={inspections} onBook={(v) => { setPresetVin(v); setTab('agencies') }} />}
-        {tab === 'agencies' && <Agencies bookings={bookings} presetVin={presetVin} onBooked={(b) => setBookings((p) => [b, ...p])} />}
+        {tab === 'agencies' && (
+          <Agencies
+            bookings={bookings}
+            presetVin={presetVin}
+            onBooked={(b) => setBookings((p) => [b, ...p])}
+            onCancel={(id) => setBookings((p) => p.filter((b) => b.id !== id))}
+          />
+        )}
         {tab === 'dashboard' && <Dashboard inspections={inspections} onAdd={(i) => setInspections((p) => [i, ...p])} />}
       </main>
 

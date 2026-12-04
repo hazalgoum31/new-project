@@ -7,7 +7,7 @@ const tone = { ok: 'bg-pine-light text-pine-dark', soon: 'bg-brass/15 text-brass
 
 const SLOTS = ['08:30', '09:00', '10:00', '11:00', '13:30', '14:30', '15:30']
 
-export default function Agencies({ bookings, onBooked, presetVin }: { bookings: Booking[]; onBooked: (b: Booking) => void; presetVin: string }) {
+export default function Agencies({ bookings, onBooked, onCancel, presetVin }: { bookings: Booking[]; onBooked: (b: Booking) => void; onCancel: (id: string) => void; presetVin: string }) {
   const [wilaya, setWilaya] = useState('')
   const [sort, setSort] = useState<'rating' | 'name'>('rating')
   const [selected, setSelected] = useState<Agency | null>(null)
@@ -96,6 +96,17 @@ export default function Agencies({ bookings, onBooked, presetVin }: { bookings: 
                 </span>
                 <span>{b.date} — {b.time}</span>
                 <span className="vin-mono text-ink/60">{b.vin}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCancel(b.id)
+                    setToast('تم إلغاء الموعد.')
+                  }}
+                  className="min-h-[44px] rounded-lg px-3 text-flag ring-1 ring-flag/30 transition hover:bg-flag/10"
+                  aria-label={`إلغاء الموعد يوم ${b.date} الساعة ${b.time}`}
+                >
+                  إلغاء
+                </button>
               </li>
             ))}
           </ul>
@@ -126,7 +137,8 @@ function BookingDialog({ agency, presetVin, bookings, onClose, onDone }: { agenc
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const today = new Date().toISOString().slice(0, 10)
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
   // المواعيد المحجوزة في هذه الوكالة ليوم الحجز المختار
   const takenTimes = useMemo(
@@ -144,7 +156,7 @@ function BookingDialog({ agency, presetVin, bookings, onClose, onDone }: { agenc
     if (!v.ok) er.vin = v.error
     const cleanVin = normalizeVin(vin)
     if (!date || date < today) er.date = 'اختر تاريخًا من اليوم فصاعدًا.'
-    if (date && new Date(date).getDay() === 5) er.date = 'الوكالة مغلقة يوم الجمعة. اختر يومًا آخر.'
+    if (date && new Date(`${date}T00:00:00`).getDay() === 5) er.date = 'الوكالة مغلقة يوم الجمعة. اختر يومًا آخر.'
     if (v.ok && date && bookings.some((b) => b.vin === cleanVin && b.date === date)) {
       er.vin = 'لديك موعد آخر بهذا الرقم في هذا اليوم.'
     }
