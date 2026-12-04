@@ -184,7 +184,7 @@ function BookingDialog({ agency, presetVin, bookings, onClose, onDone }: { agenc
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
       <form onSubmit={submit} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="حجز موعد" className="max-h-[92vh] w-full max-w-md space-y-3 overflow-y-auto rounded-t-2xl bg-white p-6 shadow-xl sm:rounded-2xl">
         <h2 className="font-display text-xl">حجز في {agency.name}</h2>
-        <label className="block text-sm">رقم VIN<input value={vin} onChange={(e) => setVin(e.target.value.toUpperCase())} className={`${field} vin-mono text-left`} />{err('vin')}</label>
+        <label className="block text-sm">رقم VIN<input value={vin} maxLength={17} inputMode="text" autoComplete="off" spellCheck={false} onChange={(e) => setVin(e.target.value.toUpperCase().slice(0, 17))} className={`${field} vin-mono text-left`} />{err('vin')}</label>
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-sm">التاريخ<input type="date" min={today} max={maxDate} value={date} onChange={(e) => setDate(e.target.value)} className={field} />{err('date')}</label>
           <label className="block text-sm">الساعة
