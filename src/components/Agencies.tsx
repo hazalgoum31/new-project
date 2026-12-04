@@ -200,7 +200,7 @@ function BookingDialog({ agency, presetVin, bookings, onClose, onDone }: { agenc
           </label>
         </div>
         <label className="block text-sm">الاسم الكامل<input value={name} onChange={(e) => setName(e.target.value)} className={field} />{err('name')}</label>
-        <label className="block text-sm">رقم الهاتف<input inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={`${field} text-left`} dir="ltr" />{err('phone')}</label>
+        <label className="block text-sm">رقم الهاتف<input inputMode="numeric" autoComplete="tel" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="0550123456" className={`${field} text-left`} dir="ltr" />{err('phone')}</label>
         <div className="flex gap-3 pt-2">
           <button className="min-h-[48px] flex-1 rounded-xl bg-pine font-semibold text-white hover:bg-pine-dark">تأكيد الحجز</button>
           <button type="button" onClick={onClose} className="min-h-[48px] rounded-xl px-5 ring-1 ring-ink/20 hover:bg-paper">إلغاء</button>
